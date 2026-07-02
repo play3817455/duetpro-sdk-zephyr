@@ -46,6 +46,7 @@ zephyr_library_sources_ifdef(CONFIG_INPUT_TOUCH input_touch.c)
 zephyr_library_sources_ifdef(CONFIG_INPUT_VS1838B input_vs1838b.c)
 zephyr_library_sources_ifdef(CONFIG_INPUT_XEC_KBD input_xec_kbd.c)
 zephyr_library_sources_ifdef(CONFIG_INPUT_XPT2046 input_xpt2046.c)
+add_subdirectory_ifdef(CONFIG_FT3438 ft3438)
 # zephyr-keep-sorted-stop
 
 if(CONFIG_INPUT_SDL_TOUCH)

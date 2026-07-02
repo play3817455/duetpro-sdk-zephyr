@@ -109,6 +109,13 @@ enum charger_property {
 	 * change over future versions of this API
 	 */
 	CHARGER_PROP_CUSTOM_BEGIN = CHARGER_PROP_COMMON_COUNT + 1,
+	CHARGER_PROP_STATUS_FAULTS,
+	CHARGER_PROP_SYS_MODE,
+	CHARGER_PROP_VINDPM,
+	CHARGER_PROP_IPRECHG,
+	CHARGER_PROP_SAFETY_TIMER,
+	CHARGER_PROP_PG_INT,
+	CHARGER_PROP_SHIP_MODE,
 	/** Reserved to demark end of valid enum properties */
 	CHARGER_PROP_MAX = UINT16_MAX,
 };
@@ -268,6 +275,37 @@ struct charger_current_notifier {
 	uint32_t duration_us;
 };
 
+enum system_power {
+	CHARGER_SYSTEM_POWER_AUTO = 0U,
+	CHARGER_SYSTEM_POWER_VBAT,
+	CHARGER_SYSTEM_POWER_FLOAT,
+	CHARGER_SYSTEM_POWER_PULLDOWN,	
+};
+
+enum vindpm {
+	CHARGER_VINDPM_4_2V = 0U,
+	CHARGER_VINDPM_4_5V,
+	CHARGER_VINDPM_4_7V,
+	CHARGER_VINDPM_DISABLE,	
+};
+
+enum iprechg {
+	BQ2518X_IPRECHG_2XTERM = 0U,
+	BQ2518X_IPRECHG_TERM,
+};
+
+enum safety_timer {
+	BQ2518X_SAFETY_TIMER_3HOUR = 0U,
+	BQ2518X_SAFETY_TIMER_6HOUR,
+	BQ2518X_SAFETY_TIMER_12HOUR,
+	BQ2518X_SAFETY_TIMER_DISABLE,
+};
+
+enum bq2518x_pg_int {
+	BQ2518X_PG_INT_ENABLE = 0U,
+	BQ2518X_PG_INT_MASK,
+};
+
 /**
  * @brief The charger status change callback to notify the system
  *
@@ -329,6 +367,14 @@ union charger_propval {
 	charger_custom_value_uint_t custom_uint;
 	/** Generic boolean value for downstream custom properties */
 	charger_custom_value_bool_t custom_bool;
+
+	enum system_power system_power;
+	enum vindpm vindpm;
+	enum iprechg iprechg;
+	enum safety_timer safety_timer;
+	enum bq2518x_pg_int pg_int;
+	/** CHARGER_PROP_SHIP_MODE */
+	bool ship_mode;
 };
 
 /**

@@ -67,9 +67,25 @@ enum bq2518x_device_id {
 #define BQ2518X_SYS_REG_CTRL_OFFSET              5
 #define BQ2518X_DEVICE_ID_MSK                    GENMASK(3, 0)
 #define BQ2518X_DEVICE_ID                        0x00
+#define BQ2518X_MASK_ID_PG_INT_MSK BIT(4)
 #define BQ2518X_SHIP_RST_EN_RST_SHIP_MSK         GENMASK(6, 5)
 #define BQ2518X_SHIP_RST_EN_RST_SHIP_ADAPTER     0x20
 #define BQ2518X_SHIP_RST_EN_RST_SHIP_BUTTON      0x40
+#define BQ2518X_TMR_ILIM_MSK GENMASK(2, 0)
+#define BQ2518X_TMR_ILIM_1_1A GENMASK(2, 0)
+#define BQ2518X_SYS_REG_CTRL_MSK GENMASK(7, 5)
+#define BQ2518X_SYS_REG_CTRL_4_9V GENMASK(7, 6)
+#define BQ2518X_SYS_REG_CTRL_5_0V GENMASK(7, 5)
+#define BQ2518X_SYS_MODE_MSK GENMASK(3, 2)
+#define BQ2518X_SYS_MODE_AUTO 0x00
+#define BQ2518X_SYS_MODE_VBAT BIT(2)
+#define BQ2518X_VINDPM_MSK GENMASK(3, 2)
+#define BQ2518X_VINDPM_4_2V 0x00
+#define BQ2518X_VINDPM_DISABLE GENMASK(3, 2)
+#define BQ2518X_IPRECHG_POS 6
+#define BQ2518X_IPRECHG_MSK BIT(6)
+#define BQ2518X_SAFETY_TIMER_POS 2
+#define BQ2518X_SAFETY_TIMER_MSK GENMASK(3, 2)
 
 /* Charging current limits */
 #define BQ2518X_CURRENT_MIN_MA 5
@@ -174,6 +190,167 @@ static int bq2518x_set_charge_current(const struct device *dev, uint32_t const_c
 	}
 
 	ret = i2c_reg_update_byte_dt(&cfg->i2c, BQ2518X_ICHG_CTRL, BQ2518X_ICHG_MSK, val);
+	if (ret < 0) {
+		return ret;
+	}
+
+	return 0;
+}
+
+static int bq2518x_set_input_current(const struct device *dev,
+				      uint32_t input_current_regulation_current_ua)
+{
+	const struct bq2518x_config *cfg = dev->config;
+	uint8_t val;
+	int ret;
+
+	if (input_current_regulation_current_ua == 1100000)
+	{
+		val = BQ2518X_TMR_ILIM_1_1A;
+	}
+
+	ret = i2c_reg_update_byte_dt(&cfg->i2c, BQ2518X_TMR_ILIM,
+				     BQ2518X_TMR_ILIM_MSK, val);
+	if (ret < 0) {
+		return ret;
+	}
+
+	return 0;
+}
+
+static int bq2518x_set_input_voltage(const struct device *dev,
+				      uint32_t input_voltage_regulation_voltage_uv)
+{
+	const struct bq2518x_config *cfg = dev->config;
+	uint8_t val;
+	int ret;
+
+	if (input_voltage_regulation_voltage_uv == 5000000)
+	{
+		val = BQ2518X_SYS_REG_CTRL_5_0V;
+	} else if (input_voltage_regulation_voltage_uv == 4900000)
+	{
+		val = BQ2518X_SYS_REG_CTRL_4_9V;
+	} 
+
+	ret = i2c_reg_update_byte_dt(&cfg->i2c, BQ2518X_SYS_REG,
+				     BQ2518X_SYS_REG_CTRL_MSK, val);
+	if (ret < 0) {
+		return ret;
+	}
+
+	return 0;
+}
+
+static int bq2518x_set_sys_mode(const struct device *dev,
+				      enum system_power system_power)
+{
+	const struct bq2518x_config *cfg = dev->config;
+	int ret;
+	uint8_t val;
+	switch (system_power)
+	{
+	default:
+	case CHARGER_SYSTEM_POWER_AUTO:
+		val = BQ2518X_SYS_MODE_AUTO;
+		break;
+
+	case CHARGER_SYSTEM_POWER_VBAT:
+		val = BQ2518X_SYS_MODE_VBAT;
+		break;
+	}
+
+	ret = i2c_reg_update_byte_dt(&cfg->i2c, BQ2518X_SYS_REG,
+				     BQ2518X_SYS_MODE_MSK, val);
+	if (ret < 0) {
+		return ret;
+	}
+
+	return 0;
+}
+
+static int bq2518x_set_vindpm(const struct device *dev,
+				      enum vindpm vindpm)
+{
+	const struct bq2518x_config *cfg = dev->config;
+	int ret;
+	uint8_t val;
+	switch (vindpm)
+	{
+	default:
+	case CHARGER_VINDPM_4_2V:
+		val = BQ2518X_VINDPM_4_2V << 2;
+		break;
+
+	case CHARGER_VINDPM_4_5V:
+		val = CHARGER_VINDPM_4_5V << 2;
+		break;
+
+	case CHARGER_VINDPM_4_7V:
+		val = CHARGER_VINDPM_4_7V << 2;
+		break;
+
+	case CHARGER_VINDPM_DISABLE:
+		val = BQ2518X_VINDPM_DISABLE;
+		break;
+	}
+
+	ret = i2c_reg_update_byte_dt(&cfg->i2c, BQ2518X_CHARGE_CTRL0,
+				     BQ2518X_VINDPM_MSK, val);
+	if (ret < 0) {
+		return ret;
+	}
+
+	return 0;
+}
+
+static int bq2518x_set_iprechg(const struct device *dev,
+				      enum iprechg iprechg)
+{
+	const struct bq2518x_config *cfg = dev->config;
+	int ret;
+	uint8_t val;
+	switch (iprechg)
+	{
+	default:
+	case BQ2518X_IPRECHG_2XTERM:
+		val = BQ2518X_IPRECHG_2XTERM << BQ2518X_IPRECHG_POS;
+		break;
+
+	case BQ2518X_IPRECHG_TERM:
+		val = BQ2518X_IPRECHG_TERM << BQ2518X_IPRECHG_POS;
+		break;
+	}
+
+	ret = i2c_reg_update_byte_dt(&cfg->i2c, BQ2518X_CHARGE_CTRL0,
+				     BQ2518X_IPRECHG_MSK, val);
+	if (ret < 0) {
+		return ret;
+	}
+
+	return 0;
+}
+
+static int bq2518x_set_safety_timer(const struct device *dev,
+				      enum safety_timer safety_timer)
+{
+	const struct bq2518x_config *cfg = dev->config;
+	int ret;
+	uint8_t val;
+	switch (safety_timer)
+	{
+	case BQ2518X_SAFETY_TIMER_3HOUR:
+		val = BQ2518X_SAFETY_TIMER_3HOUR << BQ2518X_SAFETY_TIMER_POS;
+		break;
+
+	default:
+	case BQ2518X_SAFETY_TIMER_6HOUR:
+		val = BQ2518X_SAFETY_TIMER_6HOUR << BQ2518X_SAFETY_TIMER_POS;
+		break;
+	}
+
+	ret = i2c_reg_update_byte_dt(&cfg->i2c, BQ2518X_IC_CTRL,
+				     BQ2518X_SAFETY_TIMER_MSK, val);
 	if (ret < 0) {
 		return ret;
 	}
@@ -295,6 +472,58 @@ static int bq2518x_get_status(const struct device *dev, enum charger_status *sta
 	return 0;
 }
 
+static int bq2518x_get_sys_mode(const struct device *dev,
+			      enum system_power *system_power)
+{
+	const struct bq2518x_config *cfg = dev->config;
+	uint8_t stat1;
+	int ret;
+
+	ret = i2c_reg_read_byte_dt(&cfg->i2c, BQ2518X_SYS_REG, &stat1);
+	if (ret < 0) {
+		return ret;
+	}
+
+	*system_power = FIELD_GET(BQ2518X_SYS_MODE_MSK, stat1);
+
+	return 0;
+}
+
+static int bq2518x_get_pg_int(const struct device *dev,
+			      enum bq2518x_pg_int *pg_int)
+{
+	const struct bq2518x_config *cfg = dev->config;
+	uint8_t stat1;
+	int ret;
+
+	ret = i2c_reg_read_byte_dt(&cfg->i2c, BQ2518X_MASK_ID, &stat1);
+	if (ret < 0) {
+		return ret;
+	}
+
+	*pg_int = FIELD_GET(BQ2518X_MASK_ID_PG_INT_MSK, stat1);
+
+	return 0;
+}
+
+static int bq2518x_enter_ship_mode(const struct device *dev)
+{
+	const struct bq2518x_config *cfg = dev->config;
+	int ret;
+
+	/* Enter ship mode by setting SHIP_RST register bits [6:5] to 0x20 (adapter mode) */
+	ret = i2c_reg_update_byte_dt(&cfg->i2c, BQ2518X_SHIP_RST,
+				     BQ2518X_SHIP_RST_EN_RST_SHIP_MSK,
+				     BQ2518X_SHIP_RST_EN_RST_SHIP_BUTTON);
+	if (ret < 0) {
+		LOG_ERR("Failed to enter ship mode: %d", ret);
+		return ret;
+	}
+
+	LOG_INF("Ship mode activated");
+	return 0;
+}
+
 static int bq2518x_get_prop(const struct device *dev, charger_prop_t prop,
 			    union charger_propval *val)
 {
@@ -307,6 +536,10 @@ static int bq2518x_get_prop(const struct device *dev, charger_prop_t prop,
 		return bq2518x_get_charge_current(dev, &val->const_charge_current_ua);
 	case CHARGER_PROP_CONSTANT_CHARGE_VOLTAGE_UV:
 		return bq2518x_get_charge_voltage(dev, &val->const_charge_voltage_uv);
+	case CHARGER_PROP_SYS_MODE:
+		return bq2518x_get_sys_mode(dev, &val->system_power);
+	case CHARGER_PROP_PG_INT:
+		return bq2518x_get_pg_int(dev, &val->pg_int);
 	default:
 		return -ENOTSUP;
 	}
@@ -320,6 +553,25 @@ static int bq2518x_set_prop(const struct device *dev, charger_prop_t prop,
 		return bq2518x_set_charge_current(dev, val->const_charge_current_ua);
 	case CHARGER_PROP_CONSTANT_CHARGE_VOLTAGE_UV:
 		return bq2518x_set_charge_voltage(dev, val->const_charge_voltage_uv);
+	case CHARGER_PROP_INPUT_REGULATION_CURRENT_UA:
+		return bq2518x_set_input_current(dev, val->input_current_regulation_current_ua);
+	case CHARGER_PROP_INPUT_REGULATION_VOLTAGE_UV:
+		return bq2518x_set_input_voltage(dev, val->input_voltage_regulation_voltage_uv);
+	case CHARGER_PROP_SYS_MODE:
+		return bq2518x_set_sys_mode(dev, val->system_power);
+	case CHARGER_PROP_VINDPM:
+		return bq2518x_set_vindpm(dev, val->vindpm);
+	case CHARGER_PROP_IPRECHG:
+		return bq2518x_set_iprechg(dev, val->iprechg);
+	case CHARGER_PROP_SAFETY_TIMER:
+		return bq2518x_set_safety_timer(dev, val->safety_timer);
+	case CHARGER_PROP_SHIP_MODE:
+		if (val->ship_mode) {
+			/* Enter ship mode when ship_mode is set to true */
+			return bq2518x_enter_ship_mode(dev);
+		}
+		/* Setting ship_mode to false is not supported */
+		return -ENOTSUP;
 	default:
 		return -ENOTSUP;
 	}

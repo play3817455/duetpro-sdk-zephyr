@@ -291,11 +291,11 @@ static int bma4xx_chip_init(const struct device *dev)
 	}
 
 	/* Issue soft reset command */
-	status = bma4xx->hw_ops->write_reg(dev, BMA4XX_REG_CMD, BMA4XX_CMD_SOFT_RESET);
-	if (status) {
-		LOG_ERR("Could not soft-reset chip: %d", status);
-		return status;
-	}
+	// status = bma4xx->hw_ops->write_reg(dev, BMA4XX_REG_CMD, BMA4XX_CMD_SOFT_RESET);
+	// if (status) {
+	// 	LOG_ERR("Could not soft-reset chip: %d", status);
+	// 	return status;
+	// }
 
 	if (IS_ENABLED(CONFIG_BMA4XX_STREAM)) {
 		status = bma4xx_init_interrupt(dev);

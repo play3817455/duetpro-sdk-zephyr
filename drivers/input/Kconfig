@@ -49,6 +49,7 @@ source "drivers/input/Kconfig.tsc_keys"
 source "drivers/input/Kconfig.vs1838b"
 source "drivers/input/Kconfig.xec"
 source "drivers/input/Kconfig.xpt2046"
+source "drivers/input/ft3438/Kconfig"
 # zephyr-keep-sorted-stop
 
 endmenu # Input Drivers
