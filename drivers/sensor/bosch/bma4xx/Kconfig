@@ -10,12 +10,10 @@ menuconfig BMA4XX
 	bool "BMA4XX 3-axis acceleration sensor"
 	default y
 	depends on DT_HAS_BOSCH_BMA4XX_ENABLED
-	depends on SENSOR_ASYNC_API
 	select I2C
-	select I2C_RTIO
-	select RTIO_WORKQ
 	help
-	  Enable driver for Bosch BMA4XX (I2C-based)
+	  Enable driver for Bosch BMA4XX (I2C-based). Uses synchronous I2C by
+	  default; enable SENSOR_ASYNC_API for the RTIO-based async path.
 
 if BMA4XX
 
@@ -37,6 +35,7 @@ config EMUL_BMA4XX
 config BMA4XX_STREAM
 	bool "Use hardware FIFO to stream data"
 	default y
+	depends on SENSOR_ASYNC_API
 	depends on GPIO
 	depends on $(dt_compat_any_has_prop,$(DT_COMPAT_BOSCH_BMA4XX),int1-gpios)
 	help

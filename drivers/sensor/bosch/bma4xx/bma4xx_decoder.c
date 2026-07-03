@@ -137,60 +137,13 @@ static int bma4xx_get_shift(struct sensor_chan_spec ch, uint8_t accel_fs, int8_t
 	case SENSOR_CHAN_ACCEL_Y:
 	case SENSOR_CHAN_ACCEL_Z:
 	case SENSOR_CHAN_ACCEL_XYZ:
-		switch (accel_fs) {
-		case BMA4XX_RANGE_2G:
-			/* 2 G's = 19.62 m/s^2. Use shift of 5 (+/-32) */
-			*shift = 5;
-			return 0;
-		case BMA4XX_RANGE_4G:
-			*shift = 6;
-			return 0;
-		case BMA4XX_RANGE_8G:
-			*shift = 7;
-			return 0;
-		case BMA4XX_RANGE_16G:
-			*shift = 8;
-			return 0;
-		default:
-			return -EINVAL;
-		}
+		return bma4xx_accel_shift_get(accel_fs, shift);
 	case SENSOR_CHAN_DIE_TEMP:
 		*shift = BMA4XX_TEMP_SHIFT;
 		return 0;
 	default:
 		return -EINVAL;
 	}
-}
-
-static void bma4xx_convert_raw_accel_to_q31(int16_t raw_val, q31_t *out)
-{
-	/* The full calculation is (assuming floating math):
-	 *   value_ms2 = raw_value * range * 9.80665 / BIT(11)
-	 * We can treat 'range * 9.80665' as a scale, the scale is calculated by first getting 1g
-	 * represented as a q31 value with the same shift as our result:
-	 *   1g = (9.80665 * BIT(31)) >> shift
-	 * Next, we need to multiply it by our range in g, which for this driver is one of
-	 * [2, 4, 8, 16] and maps to a left shift of [1, 2, 3, 4]:
-	 *   1g <<= log2(range)
-	 * Note we used a right shift by 'shift' and left shift by log2(range). 'shift' is
-	 * [5, 6, 7, 8] for range values [2, 4, 8, 16] since it's the final shift in m/s2. It is
-	 * calculated via:
-	 *   shift = ceil(log2(range * 9.80665))
-	 * This means that we can shorten the above 1g alterations to:
-	 *   1g = (1g >> ceil(log2(range * 9.80665))) << log2(range)
-	 * For the range values [2, 4, 8, 16], the following is true:
-	 *   (x >> ceil(log2(range * 9.80665))) << log2(range)
-	 *   = x >> 4
-	 * Since the range cancels out in the right and left shift, we've now reduced the following:
-	 *   range * 9.80665 = 9.80665 * BIT(31 - 4)
-	 * All that's left is to divide by the bma4xx's maximum range BIT(11).
-	 */
-
-	int16_t value = (int16_t)sys_le16_to_cpu(raw_val << 4) >> 4;
-
-	const int64_t scale = (int64_t)(9.80665 * BIT64(31 - 4));
-
-	*out = CLAMP(((int64_t)value * scale) >> 11, INT32_MIN, INT32_MAX);
 }
 
 #ifdef CONFIG_BMA4XX_STREAM

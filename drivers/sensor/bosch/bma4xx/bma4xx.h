@@ -82,8 +82,14 @@ struct bma4xx_data {
 	const struct bma4xx_hw_operations *hw_ops;
 	/** Chip ID value stored in BMA4XX_REG_CHIP_ID */
 	uint8_t chip_id;
+	/** Latest raw acceleration samples (sync API) */
+	int16_t accel_x;
+	int16_t accel_y;
+	int16_t accel_z;
+#ifdef CONFIG_SENSOR_ASYNC_API
 	struct rtio *r;
 	struct rtio_iodev *iodev;
+#endif /* CONFIG_SENSOR_ASYNC_API */
 #ifdef CONFIG_BMA4XX_STREAM
 	struct rtio_iodev_sqe *streaming_sqe;
 	uint8_t int_status;
@@ -154,5 +160,20 @@ int bma4xx_configure(const struct device *dev, struct bma4xx_runtime_config *cfg
  * @retval -errno Error
  */
 int bma4xx_safely_configure(const struct device *dev, struct bma4xx_runtime_config *cfg);
+
+/**
+ * @brief Get shift value for accelerometer channel based on full-scale range
+ */
+int bma4xx_accel_shift_get(uint8_t accel_fs, int8_t *shift);
+
+/**
+ * @brief Convert raw accelerometer sample to Q31 m/s^2 (same as RTIO decoder)
+ */
+void bma4xx_convert_raw_accel_to_q31(int16_t raw_val, q31_t *out);
+
+/**
+ * @brief Fill sensor_three_axis_data from last sample_fetch() (sync API)
+ */
+int bma4xx_get_accel_three_axis(const struct device *dev, struct sensor_three_axis_data *out);
 
 #endif /* ZEPHYR_DRIVERS_SENSOR_BMA4XX_BMA4XX_H_ */

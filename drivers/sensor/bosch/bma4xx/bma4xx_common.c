@@ -9,6 +9,7 @@
 #include <zephyr/drivers/sensor.h>
 #include <zephyr/drivers/i2c.h>
 #include <zephyr/drivers/sensor_clock.h>
+#include <zephyr/sys/byteorder.h>
 #include "bma4xx.h"
 #include "bma4xx_interrupt.h"
 #include "bma4xx_defs.h"
@@ -195,4 +196,52 @@ int bma4xx_safely_configure(const struct device *dev, struct bma4xx_runtime_conf
 	}
 
 	return ret;
+}
+
+int bma4xx_accel_shift_get(uint8_t accel_fs, int8_t *shift)
+{
+	switch (accel_fs) {
+	case BMA4XX_RANGE_2G:
+		*shift = 5;
+		return 0;
+	case BMA4XX_RANGE_4G:
+		*shift = 6;
+		return 0;
+	case BMA4XX_RANGE_8G:
+		*shift = 7;
+		return 0;
+	case BMA4XX_RANGE_16G:
+		*shift = 8;
+		return 0;
+	default:
+		return -EINVAL;
+	}
+}
+
+void bma4xx_convert_raw_accel_to_q31(int16_t raw_val, q31_t *out)
+{
+	int16_t value = (int16_t)sys_le16_to_cpu(raw_val << 4) >> 4;
+	const int64_t scale = (int64_t)(9.80665 * BIT64(31 - 4));
+
+	*out = CLAMP(((int64_t)value * scale) >> 11, INT32_MIN, INT32_MAX);
+}
+
+int bma4xx_get_accel_three_axis(const struct device *dev, struct sensor_three_axis_data *out)
+{
+	struct bma4xx_data *data = dev->data;
+	int rc;
+
+	rc = bma4xx_accel_shift_get(data->cfg.accel_fs_range, &out->shift);
+	if (rc != 0) {
+		return rc;
+	}
+
+	out->header.reading_count = 1;
+	out->header.base_timestamp_ns = 0;
+
+	bma4xx_convert_raw_accel_to_q31(data->accel_x, &out->readings[0].x);
+	bma4xx_convert_raw_accel_to_q31(data->accel_y, &out->readings[0].y);
+	bma4xx_convert_raw_accel_to_q31(data->accel_z, &out->readings[0].z);
+
+	return 0;
 }

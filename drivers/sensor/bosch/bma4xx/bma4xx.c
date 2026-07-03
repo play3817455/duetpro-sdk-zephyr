@@ -14,12 +14,14 @@
 #include <zephyr/sys/__assert.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/pm/device.h>
-#include <zephyr/rtio/work.h>
 
 #include "bma4xx.h"
 #include "bma4xx_interrupt.h"
+#ifdef CONFIG_SENSOR_ASYNC_API
+#include <zephyr/rtio/work.h>
 #include "bma4xx_decoder.h"
 #include "bma4xx_rtio.h"
+#endif
 
 LOG_MODULE_REGISTER(bma4xx, CONFIG_SENSOR_LOG_LEVEL);
 
@@ -334,15 +336,86 @@ static int bma4xx_attr_get(const struct device *dev, enum sensor_channel chan,
 	}
 }
 
+static int16_t bma4xx_parse_raw_axis(uint8_t lsb, uint8_t msb)
+{
+	return (((int16_t)msb) << 4) | FIELD_GET(GENMASK(7, 4), lsb);
+}
+
+static void bma4xx_raw_to_ms2(int16_t raw, uint8_t fs_range, struct sensor_value *val)
+{
+	static const uint32_t fs_ug[] = {2000000, 4000000, 8000000, 16000000};
+	int64_t ug = ((int64_t)raw * fs_ug[fs_range]) / 2048;
+
+	sensor_ug_to_ms2(ug, val);
+}
+
+static int bma4xx_sample_fetch(const struct device *dev, enum sensor_channel chan)
+{
+	struct bma4xx_data *data = dev->data;
+	uint8_t raw[6];
+	int rc;
+
+	switch (chan) {
+	case SENSOR_CHAN_ACCEL_X:
+	case SENSOR_CHAN_ACCEL_Y:
+	case SENSOR_CHAN_ACCEL_Z:
+	case SENSOR_CHAN_ACCEL_XYZ:
+	case SENSOR_CHAN_ALL:
+		break;
+	default:
+		return -ENOTSUP;
+	}
+
+	rc = data->hw_ops->read_data(dev, BMA4XX_REG_DATA_8, raw, sizeof(raw));
+	if (rc < 0) {
+		return rc;
+	}
+
+	data->accel_x = bma4xx_parse_raw_axis(raw[0], raw[1]);
+	data->accel_y = bma4xx_parse_raw_axis(raw[2], raw[3]);
+	data->accel_z = bma4xx_parse_raw_axis(raw[4], raw[5]);
+
+	return 0;
+}
+
+static int bma4xx_channel_get(const struct device *dev, enum sensor_channel chan,
+			      struct sensor_value *val)
+{
+	struct bma4xx_data *data = dev->data;
+
+	switch (chan) {
+	case SENSOR_CHAN_ACCEL_X:
+		bma4xx_raw_to_ms2(data->accel_x, data->cfg.accel_fs_range, val);
+		return 0;
+	case SENSOR_CHAN_ACCEL_Y:
+		bma4xx_raw_to_ms2(data->accel_y, data->cfg.accel_fs_range, val);
+		return 0;
+	case SENSOR_CHAN_ACCEL_Z:
+		bma4xx_raw_to_ms2(data->accel_z, data->cfg.accel_fs_range, val);
+		return 0;
+	case SENSOR_CHAN_ACCEL_XYZ:
+		bma4xx_raw_to_ms2(data->accel_x, data->cfg.accel_fs_range, &val[0]);
+		bma4xx_raw_to_ms2(data->accel_y, data->cfg.accel_fs_range, &val[1]);
+		bma4xx_raw_to_ms2(data->accel_z, data->cfg.accel_fs_range, &val[2]);
+		return 0;
+	default:
+		return -ENOTSUP;
+	}
+}
+
 /*
  * Sensor driver API
  */
 
 static DEVICE_API(sensor, bma4xx_driver_api) = {
+	.sample_fetch = bma4xx_sample_fetch,
+	.channel_get = bma4xx_channel_get,
 	.attr_get = bma4xx_attr_get,
 	.attr_set = bma4xx_attr_set,
+#ifdef CONFIG_SENSOR_ASYNC_API
 	.get_decoder = bma4xx_get_decoder,
 	.submit = bma4xx_submit,
+#endif
 };
 
 /*
@@ -385,12 +458,13 @@ static DEVICE_API(sensor, bma4xx_driver_api) = {
 	}
 
 #define BMA4XX_DEFINE_DATA(inst)                                                                   \
-	BMA4XX_DEFINE_RTIO(inst);                                                                  \
+	IF_ENABLED(CONFIG_SENSOR_ASYNC_API, (BMA4XX_DEFINE_RTIO(inst)))                            \
 	static struct bma4xx_data bma4xx_driver_##inst = {                                         \
 		.cfg = BMA4XX_DT_CONFIG_INIT(inst),                                                \
+		IF_ENABLED(CONFIG_SENSOR_ASYNC_API, (                                                \
 		.r = &bma4xx_rtio_##inst,                                                          \
 		.iodev = &bma4xx_iodev_##inst,                                                     \
-	};
+		)) };                                                                              \
 
 /*
  * Main instantiation macro, which selects the correct bus-specific
