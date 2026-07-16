@@ -225,19 +225,21 @@ static int bq2518x_set_input_voltage(const struct device *dev,
 	uint8_t val;
 	int ret;
 
-	if (input_voltage_regulation_voltage_uv == 5000000)
-	{
+	if (input_voltage_regulation_voltage_uv == 5000000) {
 		val = BQ2518X_SYS_REG_CTRL_5_0V;
-	} else if (input_voltage_regulation_voltage_uv == 4900000)
-	{
+	} else if (input_voltage_regulation_voltage_uv == 4900000) {
 		val = BQ2518X_SYS_REG_CTRL_4_9V;
-	} 
+	} else {
+		return -EINVAL;
+	}
 
 	ret = i2c_reg_update_byte_dt(&cfg->i2c, BQ2518X_SYS_REG,
 				     BQ2518X_SYS_REG_CTRL_MSK, val);
 	if (ret < 0) {
 		return ret;
 	}
+
+	(void)val;
 
 	return 0;
 }
