@@ -131,6 +131,16 @@ enum fuel_gauge_prop_type {
 	FUEL_GAUGE_ADC_MODE,
 	/** Coulomb Counter Config (flags)*/
 	FUEL_GAUGE_CC_CONFIG,
+	/** Internal temperature in 0.1 K */
+	FUEL_GAUGE_INTERNAL_TEMPERATURE,
+	/** State of health (percent, 0-100) */
+	FUEL_GAUGE_STATE_OF_HEALTH,
+	/**
+	 * Configuration to issue a notification to the system based on fuel gauge status change.
+	 *
+	 * Value should be of type fuel_gauge_status_notifier_t
+	 */
+	FUEL_GAUGE_STATUS_NOTIFICATION,
 
 	/** Reserved to demark end of common fuel gauge properties */
 	FUEL_GAUGE_COMMON_COUNT,
@@ -145,6 +155,11 @@ enum fuel_gauge_prop_type {
 };
 
 typedef uint16_t fuel_gauge_prop_t;
+
+/**
+ * @brief The fuel gauge status change callback to notify the system
+ */
+typedef void (*fuel_gauge_status_notifier_t)(void);
 
 /** Property field to value/type union */
 union fuel_gauge_prop_val {
@@ -235,6 +250,10 @@ union fuel_gauge_prop_val {
 	uint8_t adc_mode;
 	/** FUEL_GAUGE_CC_CONFIG */
 	uint8_t cc_config;
+	/** FUEL_GAUGE_STATE_OF_HEALTH */
+	uint8_t state_of_health;
+	/** FUEL_GAUGE_STATUS_NOTIFICATION */
+	fuel_gauge_status_notifier_t status_notification;
 };
 
 /**

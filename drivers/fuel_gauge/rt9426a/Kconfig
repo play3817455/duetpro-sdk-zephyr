@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: Copyright Dachtire <Dachtire@gmail.com>
+#
+# SPDX-License-Identifier: Apache-2.0
+
+config RT9426A
+	bool "RT9426A Fuel Gauge"
+	default y
+	depends on DT_HAS_RICHTEK_RT9426A_ENABLED
+	select I2C
+	help
+	  Enable I2C-based driver for RT9426A Fuel Gauge.
+
+if RT9426A
+config RT9426A_INTERRUPT
+	bool "Interrupt"
+	default y if $(dt_compat_any_has_prop,$(DT_COMPAT_RICHTEK_RT9426A),int-gpios)
+	help
+	  Enable interrupt support (requires GPIO).
+
+config RT9426A_ASYNC_INIT
+	bool ""
+	help
+	  Enable async init support.
+endif

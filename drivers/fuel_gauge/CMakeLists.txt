@@ -22,4 +22,5 @@ add_subdirectory_ifdef(CONFIG_LC709203F lc709203f)
 add_subdirectory_ifdef(CONFIG_MAX17048 max17048)
 add_subdirectory_ifdef(CONFIG_SBS_GAUGE_NEW_API sbs_gauge)
 add_subdirectory_ifdef(CONFIG_SY24561 sy24561)
+add_subdirectory_ifdef(CONFIG_RT9426A rt9426a)
 # zephyr-keep-sorted-stop
