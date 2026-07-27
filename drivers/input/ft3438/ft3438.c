@@ -35,7 +35,7 @@ LOG_MODULE_REGISTER(ft3438, CONFIG_FT3438_LOG_LEVEL);
  */
 static atomic_t system_power_off = ATOMIC_INIT(false);
 static atomic_t system_wakeup_sense_configured = ATOMIC_INIT(false);
-static uint8_t ft3438_fw_version = 0;
+static uint16_t ft3438_fw_version = 0;
 static uint16_t ft3438_chip_id = 0;
 
 static void ft3438_work_handler(struct k_work *work)
@@ -122,7 +122,11 @@ static int ft3438_version_get(const struct device *dev)
 	uint8_t version;
 	r = i2c_reg_read_byte_dt(&config->bus, FTS_REG_FW_VER, &version);
 	ft3438_fw_version = version;
-	LOG_INF("version: %d", version);
+	LOG_INF("version H: %d", version);
+	r = i2c_reg_read_byte_dt(&config->bus, 0xab, &version);
+	ft3438_fw_version <<= 8;
+	ft3438_fw_version |= version;
+	LOG_INF("version L: %d  FW: %x", version,ft3438_fw_version);
 
 	return r;
 }
@@ -1069,13 +1073,13 @@ static int ft3438_attr_set(const struct device *dev, enum sensor_channel chan,
 	return err;
 }
 
-uint8_t ft3438_get_fw_version(const struct device *dev)
+/*uint8_t ft3438_get_fw_version(const struct device *dev)
 {
 	ft3438_version_get(dev);
 	return ft3438_fw_version;
-}
+}*/
 
-uint8_t ft3438_get_fw_version_test(void)
+uint16_t ft3438_get_fw_version_test(void)
 {
 	return ft3438_fw_version;
 }

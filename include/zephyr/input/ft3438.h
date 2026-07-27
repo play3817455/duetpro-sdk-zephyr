@@ -193,7 +193,7 @@ int ft3438_clear_power_off_flag(const struct device *dev);
  *
  * @return Firmware version as an integer, or negative error code on failure
  */
-uint8_t ft3438_get_fw_version(const struct device *dev);
+//uint8_t ft3438_get_fw_version(const struct device *dev);
 
 /**
  * @brief Get firmware version of the FT3438 device for test mode
@@ -202,7 +202,7 @@ uint8_t ft3438_get_fw_version(const struct device *dev);
  *
  * @return Firmware version as an integer, or negative error code on failure
  */
-uint8_t ft3438_get_fw_version_test(void);
+uint16_t ft3438_get_fw_version_test(void);
 
 /**
  * @brief Get chip ID of the FT3438 device
