@@ -76,6 +76,7 @@
 #define FTS_CMD_WRITE                               0xBF
 #define FTS_REG_CHIP_ID_H                           0xA3
 #define FTS_REG_FW_VER                              0xA6
+#define FTS_REG_FW_DBG_VER                          0xAD
 #define FTS_REG_CHIP_ID_L                           0x9F
 #define FTS_REG_BOOT_ID                             0x90
 #define FTS_CMD_ECC_INIT                            0x64

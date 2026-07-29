@@ -123,7 +123,7 @@ static int ft3438_version_get(const struct device *dev)
 	r = i2c_reg_read_byte_dt(&config->bus, FTS_REG_FW_VER, &version);
 	ft3438_fw_version = version;
 	LOG_INF("version H: %d", version);
-	r = i2c_reg_read_byte_dt(&config->bus, 0xab, &version);
+	r = i2c_reg_read_byte_dt(&config->bus, FTS_REG_FW_DBG_VER, &version);
 	ft3438_fw_version <<= 8;
 	ft3438_fw_version |= version;
 	LOG_INF("version L: %d  FW: %x", version,ft3438_fw_version);
